@@ -1,4 +1,4 @@
-# Build and test Attachment Tools 1.0.0
+# Build and test Attachment Tools 1.0.1
 
 ## Build the XPI
 
@@ -11,7 +11,7 @@ sha256sum -c SHA256SUMS
 
 On macOS, use `shasum -a 256 -c SHA256SUMS` to verify the checksum. On Windows, run `py -3 build.py` and compare the printed checksum with [SHA256SUMS](../SHA256SUMS).
 
-The build reads the version from the [manifest](../src/manifest.json) and creates `attachment-tools-1.0.0.xpi`. The archive contains the five files in [src](../src) with fixed timestamps. The JavaScript is included as written, with no compilation or minification.
+The build reads the version from the [manifest](../src/manifest.json) and creates `attachment-tools-1.0.1.xpi`. The archive contains the five files in [src](../src) with fixed timestamps. The JavaScript is included as written, with no compilation or minification.
 
 ## How the add-on works
 
@@ -61,9 +61,9 @@ python3 tests/linux.py /path/to/betterbird /path/to/thunderbird
 
 ### GitHub Actions
 
-The Mac tests use a fresh Finder folder for each paste and drag. The source email stays open while the driver waits up to six seconds for two consecutive reads with the exact filenames and bytes. A timeout fails the check. Run `python3 tests/test_finder_transfer.py` on any platform to check how the driver handles slow, incomplete and duplicate files.
+The Mac tests use a fresh Finder folder for each paste and drag. The driver checks the destination and focuses the mail client before dragging. It performs each drag once. The source email stays open while the driver waits up to six seconds for two consecutive reads with the exact filenames and bytes. A timeout fails the check. Run `python3 tests/test_finder_transfer.py` on any platform to check how the driver handles slow, incomplete and duplicate files.
 
-The [Linux](../.github/workflows/linux.yml), [Windows](../.github/workflows/windows.yml) and [macOS](../.github/workflows/mac.yml) workflows run on pushes to `main`, `fix/**` and `test/**`, on pull requests into `main` and on manual runs. Each job verifies the client download and checks the XPI against its source. We use [Betterbird 153.9.0esr-bb15](https://www.betterbird.eu/downloads/) and Thunderbird 153.9.0 ESR. Windows also runs each client without the add-on for comparison. macOS uses the native build for each processor.
+The [Linux](../.github/workflows/linux.yml), [Windows](../.github/workflows/windows.yml) and [macOS](../.github/workflows/mac.yml) workflows run on pushes to `main`, `fix/**` and `test/**`, on pull requests into `main` and on manual runs. Each job verifies the client download and checks the XPI against its source. We use [Betterbird 153.9.0esr-bb15](https://www.betterbird.eu/downloads/), Thunderbird 153.9.0 ESR and Thunderbird 164.0a1 Daily (build 20261222103014). Windows also runs each client without the add-on for comparison. macOS uses the native build for each processor.
 
 The Windows and macOS drivers default to Betterbird. Pass `Thunderbird` as the first argument to run the compatibility checks. Use disposable desktops because these tests control the mouse and clipboard.
 

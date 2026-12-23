@@ -12,12 +12,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        client: [Betterbird, Thunderbird]
+        client: [Betterbird, Thunderbird, Daily]
         # GitHub's xcode-27 image is an Apple silicon Mac.
         runner: [macos-15-intel, xcode-27]
     name: ${{ matrix.client }} / ${{ matrix.runner }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 8
+    timeout-minutes: 10
+    env:
+      CLIENT: ${{ matrix.client == 'Daily' && 'Thunderbird' || matrix.client }}
+      EXPECTED_VERSION: ${{ matrix.client == 'Daily' && '164.0a1' || '153.9.0' }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -58,5 +61,14 @@ jobs:
           hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/Thunderbird" tb.dmg
           ditto "$RUNNER_TEMP/Thunderbird/Thunderbird.app" Thunderbird.app
           hdiutil detach "$RUNNER_TEMP/Thunderbird"
+      - name: Verify Thunderbird 164 Daily
+        if: matrix.client == 'Daily'
+        run: |
+          curl -fsSL --retry 2 https://archive.mozilla.org/pub/thunderbird/nightly/2026/12/2026-12-22-10-30-14-comm-central/thunderbird-164.0a1.en-US.mac.dmg -o tb.dmg
+          echo '1114895de0f2e8af1a86aa21f7b1f1a6f42ae3f388f0415545d9d1b171072c2bd4d09f807f1d3b9f3980624f11637d52f0d90b31e35c35a3a0c75273f29e1d29  tb.dmg' | shasum -a 512 -c -
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/Daily" tb.dmg
+          ditto "$RUNNER_TEMP/Daily/"*.app Thunderbird.app
+          hdiutil detach "$RUNNER_TEMP/Daily"
+          grep -Fx "Version=$EXPECTED_VERSION" Thunderbird.app/Contents/Resources/application.ini
       - name: Test Command shortcuts and drag into Finder
-        run: python3 -u tests/mac.py ${{ matrix.client }}
+        run: python3 -u tests/mac.py "$CLIENT"

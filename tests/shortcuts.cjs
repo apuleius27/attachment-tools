@@ -131,6 +131,30 @@ function runtime() {
   return scope;
 }
 
+test("the attachment bar includes all files before or between batches", () => {
+  const scope = runtime();
+  const attachments = [{ name: "one.pdf" }, { name: "two.zip" }];
+  const list = { children: [], selectedItems: [], itemCount: 0 };
+  const doc = {
+    nodePrincipal: { isSystemPrincipal: true },
+    documentURI: "about:message",
+    defaultView: { currentAttachments: attachments },
+    getElementById: () => list,
+  };
+  assert.deepEqual([...scope.selection(doc, true)], attachments);
+  assert.deepEqual([...scope.selection(doc)], []);
+  list.children = list.selectedItems = [{ attachment: attachments[0] }];
+  list.itemCount = 1;
+  assert.deepEqual([...scope.selection(doc)], [attachments[0]]);
+  assert.deepEqual([...scope.selection(doc, true)], attachments);
+  list.children = list.selectedItems = [];
+  list.itemCount = 0;
+  attachments.pop();
+  assert.deepEqual([...scope.selection(doc)], attachments);
+  doc.nodePrincipal.isSystemPrincipal = false;
+  assert.deepEqual([...scope.selection(doc, true)], []);
+});
+
 test("the menu commands require no additional permissions", () => {
   const manifest = JSON.parse(source("manifest.json"));
   assert.deepEqual(manifest.permissions, ["menus"]);

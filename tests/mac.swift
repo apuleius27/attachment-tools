@@ -7,7 +7,21 @@ let access = CGPreflightPostEventAccess()
 // Activate only the client started with the disposable test profile.
 let mailPID = ProcessInfo.processInfo.environment["MAIL_PID"].flatMap { Int32($0) }
 let mailApp = mailPID.flatMap { NSRunningApplication(processIdentifier: $0) }
+func focusMail() {
+ guard let mail = mailApp else { exit(1) }
+ if !mail.isActive { mail.activate(options: []) }
+ for _ in 0..<40 {
+   if NSWorkspace.shared.frontmostApplication?.processIdentifier == mail.processIdentifier {
+     usleep(200000)
+     return
+   }
+   RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.05))
+ }
+ print("Could not focus the test mail client")
+ exit(1)
+}
 switch args[1] {
+case "focus-mail": focusMail()
 case "info":
  print("Focused app:", NSWorkspace.shared.frontmostApplication?.localizedName ?? "none")
  print("Can post input:",access,"screen:",CGDisplayBounds(CGMainDisplayID()))
@@ -22,11 +36,7 @@ case "replace":
 case "read-text": print(pb.string(forType: .string) ?? "")
 case "rightclick":
  guard access else {exit(1)}
- guard let mail = mailApp else { exit(1) }
- if !mail.isActive {
-   mail.activate(options: [])
-   usleep(300000)
- }
+ focusMail()
  let point = CGPoint(x:Double(args[2])!,y:Double(args[3])!)
  for action in [CGEventType.mouseMoved, .rightMouseDown, .rightMouseUp] {
    CGEvent(mouseEventSource:nil, mouseType:action, mouseCursorPosition:point, mouseButton:.right)?.post(tap:.cghidEventTap)
@@ -87,11 +97,7 @@ case "read":
  }
 case "c","v":
  guard access else {print("Input unavailable");exit(0)}
- guard let mail = mailApp else { exit(1) }
- if !mail.isActive {
-   mail.activate(options: [])
-   usleep(300000)
- }
+ focusMail()
  if args.count == 4 {
    let point = CGPoint(x:Double(args[2])!,y:Double(args[3])!)
    for action in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
@@ -118,18 +124,27 @@ case "c","v":
   usleep(45000)
  }
 case "drag":
- guard access else {print("Drag unavailable");exit(0)}
+ guard access else {print("Drag unavailable");exit(1)}
+ focusMail()
  let a=CGPoint(x:Double(args[2])!,y:Double(args[3])!)
  let b=CGPoint(x:Double(args[4])!,y:Double(args[5])!)
  func send(_ type:CGEventType,_ point:CGPoint){
    CGEvent(mouseEventSource:nil,mouseType:type,mouseCursorPosition:point,mouseButton:.left)?.post(tap:.cghidEventTap)
  }
  send(.mouseMoved,a);usleep(150000);send(.leftMouseDown,a);usleep(350000)
- for i in 1...25 {
-  let t=CGFloat(i)/25
-  send(.leftMouseDragged,CGPoint(x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t))
+ // Cross the drag threshold within the selected item before leaving the
+ // source window. Give Finder time to process drag-enter before mouse-up.
+ let start = CGPoint(x:a.x+12,y:a.y)
+ send(.leftMouseDragged,start)
+ usleep(300000)
+ for i in 1...36 {
+  let t=CGFloat(i)/36
+  send(.leftMouseDragged,CGPoint(x:start.x+(b.x-start.x)*t,y:start.y+(b.y-start.y)*t))
   usleep(35000)
  }
- usleep(200000);send(.leftMouseUp,b)
+ usleep(450000)
+ send(.leftMouseDragged,b)
+ usleep(150000)
+ send(.leftMouseUp,b)
 default: exit(1)
 }

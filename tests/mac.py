@@ -8,8 +8,9 @@ bundle = Path(client + ".app") / "Contents"
 info = plistlib.loads((bundle / "Info.plist").read_bytes())
 exe = bundle / "MacOS" / info["CFBundleExecutable"]
 ini = (bundle / "Resources/application.ini").read_text().splitlines()
-assert "Name=" + client in ini and "Version=153.9.0" in ini
-print("Testing", exe, info["CFBundleIdentifier"], "153.9.0")
+version = os.environ.get("EXPECTED_VERSION", "153.9.0")
+assert "Name=" + client in ini and "Version=" + version in ini
+print("Testing", exe, info["CFBundleIdentifier"], version)
 
 p = Path(tempfile.mkdtemp()).resolve()
 stock = os.getenv("STOCK") == "1"
@@ -28,12 +29,24 @@ folder.mkdir()
 finder=subprocess.run(['osascript','-e','tell application "Finder"','-e','open (POSIX file "'+str(folder)+'" as alias)','-e','set bounds of front window to {490, 70, 1010, 670}','-e','get bounds of front window','-e','end tell'],capture_output=True,text=True,timeout=25)
 print('Finder',finder.returncode,finder.stdout,finder.stderr)
 finder.check_returncode()
-def finder_keys(op, target):
- script = ['tell application "Finder"', 'activate',
-           'set target of front Finder window to (POSIX file "'+str(target)+'" as alias)',
-           'set bounds of front Finder window to {490, 70, 1010, 670}', 'end tell']
- subprocess.run(['osascript',*[arg for line in script for arg in ('-e',line)]],check=True,timeout=10)
+def finder_target(target, *, activate):
+ # Finder can finish navigation after the AppleScript command returns. Check the
+ # target and restore the exposed part of its window before sending any input.
+ script = ['set dest to POSIX file "'+str(target)+'" as alias', 'tell application "Finder"']
+ if activate:
+  script.append('activate')
+ script += ['set win to front Finder window', 'set target of win to dest',
+            'set bounds of win to {490, 70, 1010, 670}',
+            'repeat 40 times', 'delay 0.1',
+            'if (target of win as alias) is dest then return POSIX path of dest',
+            'end repeat', 'error "Finder failed to open the requested folder"', 'end tell']
+ ready = subprocess.check_output(['osascript',*[arg for line in script for arg in ('-e',line)]],
+                                 text=True, timeout=10)
+ assert Path(ready.strip()).samefile(target)
  time.sleep(.85)
+
+def finder_keys(op, target):
+ finder_target(target, activate=True)
  mac('finder-'+op)
  if op=='copy' and not mac('read'):
   time.sleep(.5)
@@ -132,10 +145,12 @@ with open(p/'log','w') as log:
     if op.startswith('finder'):
      finder_keys('paste',target)
     else:
-     subprocess.run(['osascript','-e','tell application "Finder" to set target of front Finder window to (POSIX file "'+str(target)+'" as alias)'], check=True,timeout=5)
-     time.sleep(.4)
+     finder_target(target, activate=False)
      print(mac('drag',*args,935,420))
     checks[op]=wait_for_files(target,dict(mail[:count]))
+    if op.startswith('drag'):
+     print('After drop:',mac('info'))
+     mac('focus-mail')
     (p/(op+'-checked')).touch()
     continue
    if op.startswith('pc'):

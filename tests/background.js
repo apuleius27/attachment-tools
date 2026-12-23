@@ -104,7 +104,7 @@
       });
       await wait(1000);
       if (os === "linux" && count === 1) {
-        for (const command of ["menuSelected", "menuAll"]) {
+        for (const command of ["menuAll", "menuSelected"]) {
           await act(src, command);
           await wait(800);
         }

@@ -8,6 +8,19 @@ var { DownloadPaths } = ChromeUtils.importESModule(
 
 Cu.importGlobalProperties(["URL"]);
 
+// Newer Gecko builds expose js-ctypes under moz-src. Load it only on native clipboard paths.
+let ctypesModule;
+function nativeTypes() {
+  if (!ctypesModule) {
+    try {
+      ctypesModule = ChromeUtils.importESModule("moz-src:///toolkit/components/ctypes/ctypes.sys.mjs");
+    } catch {
+      ctypesModule = ChromeUtils.importESModule("resource://gre/modules/ctypes.sys.mjs");
+    }
+  }
+  return ctypesModule.ctypes;
+}
+
 /* Only explicit local file URIs are accepted, never arbitrary clipboard text. */
 function parseFileList(text) {
   const entries = String(text).replace(/\0+$/g, "").split(/\r?\n/);
@@ -83,7 +96,7 @@ function pack(s) {
 // Windows Explorer exchanges files as CF_HDROP. Gecko's single-file
 // transferable does not preserve multiple selected files in the clipboard.
 function windowsFiles(files = null, snapshot = null) {
-  const { ctypes: c } = ChromeUtils.importESModule("resource://gre/modules/ctypes.sys.mjs");
+  const c = nativeTypes();
   const libs = [];
   const handle = c.voidptr_t,
     uint = c.uint32_t,
@@ -187,7 +200,7 @@ function windowsFiles(files = null, snapshot = null) {
 // NSPasteboard represents a Finder selection as one file URL per item.
 // Use fixed signatures for objc_msgSend on both Intel and Apple silicon.
 function macFiles(files = null, snapshot = null) {
-  const { ctypes: c } = ChromeUtils.importESModule("resource://gre/modules/ctypes.sys.mjs");
+  const c = nativeTypes();
   const lib = c.open("/usr/lib/libobjc.A.dylib");
   try {
     const id = c.voidptr_t;
@@ -342,6 +355,9 @@ function selection(doc, all = false) {
   if (!isAttachmentDocument(doc)) return [];
   const list = doc.getElementById("attachmentList") || doc.getElementById("attachmentBucket");
   if (!list) return [];
+  // The reader can defer creating rows until expansion and render them in batches.
+  const attachments = doc.documentURI === "about:message" && doc.defaultView?.currentAttachments;
+  if (attachments?.length && (all || attachments.length === 1)) return [...attachments];
   let items = all ? [...list.children] : [...list.selectedItems];
   if (!items.length && list.itemCount === 1) items = [list.getItemAtIndex(0)];
   return items.map((x) => x.attachment).filter(Boolean);

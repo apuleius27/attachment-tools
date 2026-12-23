@@ -8,9 +8,10 @@ from profile_setup import install, client_name
 
 client = client_name()
 ini = Path("core/application.ini").read_text().splitlines()
-assert "Name=" + client in ini and "Version=153.9.0" in ini
+version = os.environ.get("EXPECTED_VERSION", "153.9.0")
+assert "Name=" + client in ini and "Version=" + version in ini
 exe = Path("core") / (client.lower() + ".exe")
-print("Testing", exe, "153.9.0")
+print("Testing", exe, version)
 
 p = Path(tempfile.mkdtemp()).resolve()
 stock = os.getenv("STOCK") == "1"

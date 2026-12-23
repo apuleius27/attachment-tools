@@ -12,10 +12,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        client: [Betterbird, Thunderbird]
+        client: [Betterbird, Thunderbird, Daily]
     name: ${{ matrix.client }} / Linux
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 10
+    env:
+      CLIENT: ${{ matrix.client == 'Daily' && 'Thunderbird' || matrix.client }}
+      EXPECTED_VERSION: ${{ matrix.client == 'Daily' && '164.0a1' || '153.9.0' }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -42,11 +45,15 @@ jobs:
           curl -fsSL --retry 2 https://archive.mozilla.org/pub/thunderbird/releases/153.9.0esr/linux-x86_64/en-US/thunderbird-153.9.0esr.tar.xz -o tb.tar.xz
           echo 'a515b15ed123545d0e12f480c45896aabff8d4c61c1fc7b8afd6da9bd63a11cdc60d5cd9bfd5b942a4a9bd84e9a1a67830942527d50a911a1294fcbff7b864cd  tb.tar.xz' | sha512sum -c -
           tar -xf tb.tar.xz
+      - name: Verify and extract Thunderbird 164 Daily
+        if: matrix.client == 'Daily'
+        run: |
+          curl -fsSL --retry 2 https://archive.mozilla.org/pub/thunderbird/nightly/2026/12/2026-12-22-10-30-14-comm-central/thunderbird-164.0a1.en-US.linux-x86_64.tar.xz -o tb.tar.xz
+          echo '69840d3862962fd6d88f4263dbd6b1e26cc29f782ef7a106f24d59ba4f409b9c5ea5c7332cb0f80712afe7b4b4fa3c19a243ecf708a991a577c2a8287dadf5c2  tb.tar.xz' | sha512sum -c -
+          tar -xf tb.tar.xz
       - name: Test release on the Linux desktop
-        env:
-          CLIENT: ${{ matrix.client }}
         run: |
           binary="${CLIENT,,}"
           grep -Fx "Name=$CLIENT" "$binary/application.ini"
-          grep -Fx "Version=153.9.0" "$binary/application.ini"
+          grep -Fx "Version=$EXPECTED_VERSION" "$binary/application.ini"
           /usr/bin/python3 -u tests/linux.py "./$binary/$binary"

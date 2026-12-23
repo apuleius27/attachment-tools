@@ -57,8 +57,8 @@ var filePaste = class extends ExtensionCommon.ExtensionAPI {
               await until(() => win.gFolder?.URI === folder.URI && win.gDBView?.rowCount === 1);
               step = "select the sample message";
               win.threadTree.selectedIndex = 0;
-              await until(() => win.messageBrowser?.contentWindow?.document
-                .getElementById("attachmentList")?.itemCount === 2);
+              await until(() => win.messageBrowser?.contentWindow?.currentAttachments?.length === 2 &&
+                !win.messageBrowser.contentWindow.document.getElementById("attachmentView").collapsed);
             } catch (error) {
               throw new ExtensionUtils.ExtensionError(step + ": " + error + " " + error.stack);
             }
@@ -105,6 +105,7 @@ var filePaste = class extends ExtensionCommon.ExtensionAPI {
           if (action === "hold") {
             fetching = false;
             const gate = new Promise((resolve) => (release = resolve));
+            msg.toggleAttachmentList(true, true);
             const list = msg.document.getElementById("attachmentList");
             await until(() => list?.getItemAtIndex(0)?.attachment?.hasFile);
             const item = list.getItemAtIndex(0).attachment;
@@ -156,7 +157,7 @@ var filePaste = class extends ExtensionCommon.ExtensionAPI {
             const doc = msg.document;
             const list = doc.getElementById(compose ? "attachmentBucket" : "attachmentList");
             const item = list.getItemAtIndex(0);
-            list.selectItem(item);
+            if (!all) list.selectItem(item);
             const menu = doc.getElementById(
               compose
                 ? "msgComposeAttachmentItemContext"
@@ -223,6 +224,16 @@ var filePaste = class extends ExtensionCommon.ExtensionAPI {
               top.addEventListener("keydown", observe, true);
             }
             await wait(500);
+            if (Services.appinfo.OS === "Darwin" && action.startsWith("drag")) {
+              const expected = Number(action.at(-1));
+              await until(() => list.selectedItems.length === expected && msg.document.hasFocus());
+              for (const type of ["dragstart", "dragend"]) {
+                list.addEventListener(type, (event) => {
+                  dump("Native " + type + " for " + expected + " file(s): " +
+                    event.dataTransfer?.dropEffect + "\n");
+                }, { capture: true, once: true });
+              }
+            }
             const rect = list.firstElementChild.getBoundingClientRect();
             action +=
               " " +

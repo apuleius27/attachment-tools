@@ -4,7 +4,7 @@
 
 **Copy and paste attachments between emails.** Paste files from your PC into an email, or drag attachments into a folder to save them.
 
-[Download version 1.0.0 (XPI)](./attachment-tools-1.0.0.xpi?raw=true) · [Review permissions](#why-full-access) · [Build and test](docs/TESTING.md)
+[Download version 1.0.1 (XPI)](./attachment-tools-1.0.1.xpi?raw=true) · [Review permissions](#why-full-access) · [Build and test](docs/TESTING.md)
 
 <details>
 <summary>How to install from GitHub</summary>
@@ -28,7 +28,7 @@
 
 ✅ = Attachment Tools · **Built in** = no add-on required
 
-We test on Betterbird 153.9 and check compatibility with Thunderbird 153.9 on all three systems.
+Tested on Betterbird 153.9, Thunderbird 153.9 ESR and Thunderbird 164.0a1 Daily. We also tested Thunderbird 162 on Linux.
 
 ## How to use it
 

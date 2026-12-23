@@ -12,10 +12,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        client: [Betterbird, Thunderbird]
+        client: [Betterbird, Thunderbird, Daily]
     name: ${{ matrix.client }} / Windows
     runs-on: windows-2022
-    timeout-minutes: 8
+    timeout-minutes: 10
+    env:
+      CLIENT: ${{ matrix.client == 'Daily' && 'Thunderbird' || matrix.client }}
+      EXPECTED_VERSION: ${{ matrix.client == 'Daily' && '164.0a1' || '153.9.0' }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -36,9 +39,17 @@ jobs:
           curl.exe -fsSL --retry 2 "https://archive.mozilla.org/pub/thunderbird/releases/153.9.0esr/win64/en-US/Thunderbird%20Setup%20153.9.0esr.exe" -o tb.exe
           if ((Get-FileHash tb.exe -Algorithm SHA512).Hash -ne "94b19ac36ff3355253991be616fff9b6741a669639e7c81284f7cf4dfe1be624a39c1cef15f2006894c9c79580c92401ba2e94bad7c3e44425bd37de41d2889d") { throw "Checksum mismatch" }
           7z x tb.exe "core/*" -y
+      - name: Verify and extract Thunderbird 164 Daily
+        if: matrix.client == 'Daily'
+        shell: pwsh
+        run: |
+          curl.exe -fsSL --retry 2 "https://archive.mozilla.org/pub/thunderbird/nightly/2026/12/2026-12-22-10-30-14-comm-central/thunderbird-164.0a1.en-US.win64.installer.exe" -o tb.exe
+          if ((Get-FileHash tb.exe -Algorithm SHA512).Hash -ne "7be188dd58ba727465c49fd994abda8e4a7674686d5dd774bb8de286b6931ba089f818e4697fbf4bdad699a9f8ec1db07f603a08efed6707d8844064c1d0a67b") { throw "Checksum mismatch" }
+          7z x tb.exe "core/*" -y
+          if ((Get-Content core/application.ini) -notcontains "Version=$env:EXPECTED_VERSION") { throw "Unexpected version" }
       - name: Check stock client without Attachment Tools
         env:
           STOCK: '1'
-        run: python -u tests/windows.py ${{ matrix.client }}
+        run: python -u tests/windows.py "$env:CLIENT"
       - name: Test release on the Windows desktop
-        run: python -u tests/windows.py ${{ matrix.client }}
+        run: python -u tests/windows.py "$env:CLIENT"
