@@ -1,0 +1,17 @@
+user_pref("extensions.autoDisableScopes", 0);
+user_pref("extensions.enabledScopes", 15);
+user_pref("mail.provider.suppress_dialog_on_startup", true);
+user_pref("mail.shell.checkDefaultClient", false);
+user_pref("browser.dom.window.dump.enabled", true);
+user_pref("devtools.console.stdout.content", true);
+user_pref("mail.accountmanager.accounts","account1");
+user_pref("mail.accountmanager.defaultaccount","account1");
+user_pref("mail.account.account1.server","server1");
+user_pref("mail.account.account1.identities","id1");
+user_pref("mail.identity.id1.useremail","test@example.invalid");
+user_pref("mail.identity.id1.fullName","Tester");
+user_pref("mail.server.server1.type","none");
+user_pref("mail.server.server1.hostname","Local Folders");
+user_pref("mail.server.server1.userName","nobody");
+user_pref("datareporting.healthreport.uploadEnabled", false);
+user_pref("toolkit.telemetry.enabled", false);

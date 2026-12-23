@@ -1,0 +1,23 @@
+[
+  {
+    "namespace": "filePaste",
+    "functions": [
+      { "name": "start", "type": "function", "parameters": [] },
+      {
+        "name": "paste",
+        "type": "function",
+        "async": true,
+        "parameters": [{ "name": "tabId", "type": "integer" }]
+      },
+      {
+        "name": "copy",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "tabId", "type": "integer" },
+          { "name": "all", "type": "boolean" }
+        ]
+      }
+    ]
+  }
+]

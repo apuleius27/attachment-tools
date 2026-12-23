@@ -1,0 +1,62 @@
+name: macOS attachment checks
+on:
+  push:
+    branches: [main, "test/**", "fix/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        client: [Betterbird, Thunderbird]
+        # GitHub's xcode-27 image is an Apple silicon Mac.
+        runner: [macos-15-intel, xcode-27]
+    name: ${{ matrix.client }} / ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check macOS desktop and pasteboard
+        run: |
+          sw_vers
+          uname -m
+          case "${{ matrix.runner }}:$(uname -m)" in
+            macos-15-intel:x86_64|xcode-27:arm64) ;;
+            *) echo "Unexpected Mac processor for this runner"; exit 1 ;;
+          esac
+          python3 tests/test_finder_transfer.py
+          swiftc tests/mac.swift -o mac
+          ./mac info
+      - name: Verify Betterbird 153.9 ESR
+        if: matrix.client == 'Betterbird'
+        run: |
+          case "$(uname -m)" in
+            arm64)
+              platform=mac-arm64
+              digest=9b6302babbdd0988145fa3e9d099d1149aab7e9e12ad57ebcd725ca4c9ad5a0f ;;
+            x86_64)
+              platform=mac
+              digest=3c6940b9419f2904339c0768423c04dd4bf89e8728e93ab69b78a2a08cc7077a ;;
+            *) exit 1 ;;
+          esac
+          curl -fsSL --retry 2 "https://www.betterbird.eu/downloads/MacDiskImage/betterbird-153.9.0esr-bb15.en-US.$platform.dmg" -o bb.dmg
+          echo "$digest  bb.dmg" | shasum -a 256 -c -
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/Betterbird" bb.dmg
+          ditto "$RUNNER_TEMP/Betterbird/Betterbird.app" Betterbird.app
+          hdiutil detach "$RUNNER_TEMP/Betterbird"
+      - name: Verify Thunderbird 153.9 ESR
+        if: matrix.client == 'Thunderbird'
+        run: |
+          curl -fsSL --retry 2 https://archive.mozilla.org/pub/thunderbird/releases/153.9.0esr/mac/en-US/Thunderbird%20153.9.0esr.dmg -o tb.dmg
+          echo '0a0357e2f976eff6ecf59e6c97b8e8166df9779155c2e2fa5eb7effb785ac1c463c6e79a4fd24eafca541ab8f632c0919ea3714a8e1fd4917f146322ed04b809  tb.dmg' | shasum -a 512 -c -
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/Thunderbird" tb.dmg
+          ditto "$RUNNER_TEMP/Thunderbird/Thunderbird.app" Thunderbird.app
+          hdiutil detach "$RUNNER_TEMP/Thunderbird"
+      - name: Test Command shortcuts and drag into Finder
+        run: python3 -u tests/mac.py ${{ matrix.client }}

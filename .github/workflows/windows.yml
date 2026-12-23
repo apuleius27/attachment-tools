@@ -1,0 +1,44 @@
+name: Windows clipboard and drag tests
+on:
+  push:
+    branches: [main, "test/**", "fix/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        client: [Betterbird, Thunderbird]
+    name: ${{ matrix.client }} / Windows
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check platform shortcuts and menu labels
+        run: node tests/shortcuts.cjs
+      - name: Verify and extract Betterbird 153.9 ESR
+        if: matrix.client == 'Betterbird'
+        shell: pwsh
+        run: |
+          curl.exe -fsSL --retry 2 "https://www.betterbird.eu/downloads/WindowsInstaller/betterbird-153.9.0esr-bb15.en-US.win64.installer.exe" -o bb.exe
+          if ((Get-FileHash bb.exe -Algorithm SHA256).Hash -ne "7087c299c334920068a41756c227358abc0a364b2541ded44ef4352506923886") { throw "Checksum mismatch" }
+          7z x bb.exe "core/*" -y
+      - name: Verify and extract Thunderbird
+        if: matrix.client == 'Thunderbird'
+        shell: pwsh
+        run: |
+          curl.exe -fsSL --retry 2 "https://archive.mozilla.org/pub/thunderbird/releases/153.9.0esr/win64/en-US/Thunderbird%20Setup%20153.9.0esr.exe" -o tb.exe
+          if ((Get-FileHash tb.exe -Algorithm SHA512).Hash -ne "94b19ac36ff3355253991be616fff9b6741a669639e7c81284f7cf4dfe1be624a39c1cef15f2006894c9c79580c92401ba2e94bad7c3e44425bd37de41d2889d") { throw "Checksum mismatch" }
+          7z x tb.exe "core/*" -y
+      - name: Check stock client without Attachment Tools
+        env:
+          STOCK: '1'
+        run: python -u tests/windows.py ${{ matrix.client }}
+      - name: Test release on the Windows desktop
+        run: python -u tests/windows.py ${{ matrix.client }}

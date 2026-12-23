@@ -1,0 +1,35 @@
+{
+  "manifest_version": 2,
+  "name": "Attachment Tools",
+  "version": "1.0.0",
+  "description": "Copy and paste attachments between emails or between your mail client and your PC. Drag attachments from an email to a folder.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "attachment-tools@apuleius27.github.io",
+      "strict_min_version": "153.0",
+      "strict_max_version": "153.*"
+    }
+  },
+  "permissions": ["menus"],
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "experiment_apis": {
+    "filePaste": {
+      "schema": "schema.json",
+      "parent": {
+        "scopes": ["addon_parent"],
+        "paths": [["filePaste"]],
+        "script": "api.js"
+      }
+    }
+  },
+  "icons": {
+    "16": "icon.svg",
+    "32": "icon.svg",
+    "48": "icon.svg",
+    "64": "icon.svg",
+    "96": "icon.svg",
+    "128": "icon.svg"
+  }
+}

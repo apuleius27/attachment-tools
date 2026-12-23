@@ -1,0 +1,16 @@
+[
+  {
+    "namespace": "filePaste",
+    "functions": [
+      {
+        "name": "act",
+        "type": "function",
+        "async": true,
+        "parameters": [
+          { "name": "tabId", "type": "integer" },
+          { "name": "action", "type": "string" }
+        ]
+      }
+    ]
+  }
+]
