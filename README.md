@@ -16,6 +16,8 @@
 
 </details>
 
+Compatible with Betterbird 153.9 and Thunderbird 153–164.
+
 ## Features by platform
 
 | Action | Linux | Windows | macOS |
@@ -27,8 +29,6 @@
 | Drag files from your PC into an email | Built in | Built in | Built in |
 
 ✅ = Attachment Tools · **Built in** = no add-on required
-
-Tested on Betterbird 153.9, Thunderbird 153.9 ESR and Thunderbird 164.0a1 Daily. We also tested Thunderbird 162 on Linux.
 
 ## How to use it
 
